@@ -90,7 +90,7 @@ def reset_demo() -> None:
         data_access.clear_cache()
     except Exception:  # noqa: BLE001 - cache clearing is best-effort
         pass
-    keep = {USER_KEY, _USER_WIDGET}
+    keep = {USER_KEY, _USER_WIDGET, VIEW_MODE_KEY, _VIEW_WIDGET, "welcome_shown"}
     for k in list(st.session_state.keys()):
         if k not in keep:
             del st.session_state[k]
