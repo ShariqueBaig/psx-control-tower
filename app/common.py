@@ -352,6 +352,10 @@ hr{border-color:var(--rule) !important}
 [data-testid="stSidebar"] [data-testid="stPageLink"] a p{color:#CFCBBF}
 [data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"], [data-testid="stSidebar"] [data-testid="stPageLink-NavLink"][aria-current="page"]{background:#262622;border-radius:0}
 @media (hover:hover) and (pointer:fine){[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{background:#1D1D1A}}
+[data-testid="stSidebar"] [data-testid="stExpander"] details{background:#1D1D1A !important;border-color:#34332E !important;color:#F1EEE6 !important}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary{background:#1D1D1A !important;color:#F1EEE6 !important}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary p,[data-testid="stSidebar"] [data-testid="stExpander"] summary svg{color:#F1EEE6 !important;fill:#F1EEE6 !important}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary:hover{background:#262622 !important}
 .ct-side-foot{border-top-color:#34332E;color:#8E8A7E}
 /* overview cover */
 .ct-cover{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:stretch;padding:4px 0 26px 0;border-bottom:1px solid var(--rule);margin-bottom:8px}

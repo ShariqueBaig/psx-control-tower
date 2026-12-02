@@ -40,19 +40,34 @@ C.html_block(
 
 guided = C.is_guided()
 
-if guided and not st.session_state.get("guide_dismissed"):
-    C.html_block(
-        "<div class='ct-welcome'>"
-        "<div class='ct-wk'>FIRST-TIMER GUIDE · 60-SECOND OVERVIEW</div>"
-        "<div class='ct-wt'>See how PSX and NCCPL can use AI safely — without giving it control</div>"
-        "<ul>"
-        "<li><b>What this is:</b> A working MVP across regulatory updates, market surveillance, and KYC review.</li>"
-        "<li><b>How to explore:</b> Click <b>Auto-play full 4-step story</b> below, or step through Acts 1–4 one at a time.</li>"
-        "<li><b>Everything is enforced underneath:</b> Dual human approvals, PII redaction, prompt-injection quarantine, "
-        "and a tamper-evident audit log — switch to <b>Full console</b> in the sidebar anytime to inspect.</li>"
-        "</ul></div>"
+
+@st.dialog("Quick-start guide (60 seconds)", width="large")
+def _welcome_dialog() -> None:
+    st.markdown(
+        "**See how PSX and NCCPL can use AI safely — without giving it control.**\n\n"
+        "- **What this is:** A working MVP across regulatory updates, market surveillance, and KYC review.\n"
+        "- **How to explore:** Click **Auto-play full 4-step story** below, or step through Acts 1–4 one at a time on the overview page.\n"
+        "- **All safeguards are enforced underneath:** Dual human approvals, PII redaction, prompt-injection quarantine, "
+        "and a tamper-evident audit log — switch to **Full console** in the sidebar anytime to inspect."
     )
-    g1, g2, g3 = st.columns([2.2, 1.3, 1.1])
+    d1, d2 = st.columns(2)
+    if d1.button("▶ Auto-play full 4-step story", type="primary", use_container_width=True, key="dlg_autoplay"):
+        with st.spinner("Running all 4 acts through the real governance engine..."):
+            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo)
+        if ok:
+            st.session_state["evidence_built"] = True
+            C.flash(msg)
+            st.rerun()
+    if d2.button("Close — explore myself", use_container_width=True, key="dlg_close"):
+        st.rerun()
+
+
+if guided and not st.session_state.get("welcome_shown"):
+    st.session_state["welcome_shown"] = True
+    _welcome_dialog()
+
+if guided:
+    g1, g2, g3 = st.columns([2.2, 1.3, 1.3])
     if g1.button("▶ Auto-play full 4-step story", type="primary", use_container_width=True):
         with st.spinner("Running all 4 acts through the real governance engine..."):
             ok, msg = C.safe_call(tour.run_full_story, C.reset_demo)
@@ -66,9 +81,8 @@ if guided and not st.session_state.get("guide_dismissed"):
             st.session_state["evidence_built"] = False
             C.flash("Demo reset to starting state.")
             st.rerun()
-    if g3.button("Dismiss guide", use_container_width=True):
-        st.session_state["guide_dismissed"] = True
-        st.rerun()
+    if g3.button("? Quick-start guide", use_container_width=True):
+        _welcome_dialog()
 
 if guided:
     C.section("All safeguards active", eyebrow="Built into the core — every action is governed")
