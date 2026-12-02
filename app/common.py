@@ -40,6 +40,8 @@ APP_TITLE = "Rule-to-Enforcement Control Tower"
 DEFAULT_USER = "u_co"
 USER_KEY = "acting_as"            # persistent (non-widget) key; tests set this directly
 _USER_WIDGET = "_acting_as_select"
+VIEW_MODE_KEY = "view_mode"       # "guided" (default for first-timers) | "full"
+_VIEW_WIDGET = "_view_mode_select"
 FLASH_KEY = "_flash"
 
 CANARY_EVENTS = {"canary_planted", "canary_failed", "canary_passed"}
@@ -412,6 +414,22 @@ hr{border-color:var(--rule) !important}
 .ct-brief dd{line-height:1.45}
 .ct-ref{font:600 11px var(--mono);color:var(--ink-3);vertical-align:super;margin-left:1px}
 .ct-joint .ct-ref{color:#BFD9CB}
+/* guided view */
+.ct-welcome{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--green);padding:18px 22px;margin:10px 0 14px 0}
+.ct-welcome .ct-wk{font:650 12.5px/1 var(--sans);color:var(--green);letter-spacing:.02em;margin-bottom:6px}
+.ct-welcome .ct-wt{font:760 1.35rem/1.15 var(--sans);font-stretch:78%;color:var(--ink);margin-bottom:8px}
+.ct-welcome ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:.95rem;line-height:1.5}
+.ct-welcome li{margin:4px 0}
+.ct-guards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 14px 0}
+.ct-guard{background:var(--card);border:1px solid var(--rule);border-top:3px solid var(--green);padding:12px 14px}
+.ct-guard .ct-gt{font:700 .95rem/1.2 var(--sans);color:var(--ink);margin-bottom:4px}
+.ct-guard .ct-gt span{color:var(--green);margin-right:5px}
+.ct-guard .ct-gd{font-size:.86rem;line-height:1.4;color:var(--ink-3)}
+.ct-nextbar{background:var(--paper-2);border:1px solid var(--rule);border-left:4px solid var(--amber);padding:12px 16px;margin:8px 0 12px 0}
+.ct-nextbar.done{border-left-color:var(--green);background:var(--green-bg)}
+.ct-nextbar b{color:var(--ink)}
+@media (max-width:1100px){.ct-guards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ct-guards{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion: reduce){
   .ct-pulse::after{animation:none}
@@ -864,6 +882,18 @@ def _on_user_change() -> None:
     st.session_state[USER_KEY] = st.session_state.get(_USER_WIDGET, DEFAULT_USER)
 
 
+def is_guided() -> bool:
+    mode = st.session_state.get(VIEW_MODE_KEY)
+    if mode not in ("guided", "full"):
+        mode = "guided"
+        st.session_state[VIEW_MODE_KEY] = mode
+    return mode == "guided"
+
+
+def _on_view_change() -> None:
+    st.session_state[VIEW_MODE_KEY] = st.session_state.get(_VIEW_WIDGET, "guided")
+
+
 _NAV = [
     ("The case", [("home", "Overview"), ("regulatory", "01  Regulatory change"),
                   ("surveillance", "02  Market surveillance"), ("kyc", "03  KYC review")]),
@@ -872,36 +902,73 @@ _NAV = [
     ("Try it yourself", [("lab", "Presenter lab")]),
 ]
 
+_GUIDED_NAV = [
+    ("Walkthrough", [("home", "Overview"), ("regulatory", "01  Policy update"),
+                     ("surveillance", "02  Market surveillance"), ("kyc", "03  KYC review"),
+                     ("approvals", "Approvals")]),
+    ("Business case", [("benefits", "What each institution gets"), ("fit", "How it fits in")]),
+]
+
+_TECH_NAV = [("audit", "Audit & evidence"), ("config", "Config & policy"), ("lab", "Presenter lab")]
+
 
 def sidebar() -> dict:
     uid = current_user_id()
+    guided = is_guided()
     all_users = users.list_users()
     ids = [u["id"] for u in all_users]
     st.session_state[_USER_WIDGET] = uid
+    st.session_state[_VIEW_WIDGET] = "guided" if guided else "full"
     try:
         mine = approvals.pending_count_for(uid)
     except Exception:  # noqa: BLE001
         mine = 0
+    u = users.get_user(uid)
     with st.sidebar:
         html_block("<div class='ct-brand'><div class='ct-logos'>" + logo("psx-logo", "PSX") + "<span>×</span>"
                    + logo("nccpl-logo", "NCCPL") + "</div><div class='ct-name'>Control Tower</div>"
                    "<div class='ct-sub'>A proposal for PSX and NCCPL</div></div>")
-        html_block("<div class='ct-side-k' style='margin-top:0'>Acting as</div>")
-        st.selectbox("Acting as", ids, key=_USER_WIDGET, on_change=_on_user_change,
-                     label_visibility="collapsed",
-                     format_func=lambda i: f"{users.DEMO_USERS[i]['name']} — {users.DEMO_USERS[i]['title']}")
-        u = users.get_user(uid)
-        html_block(
-            f"<div class='ct-me'><div class='ct-mn'>{esc(u['name'])}</div>"
-            f"<div class='ct-mt'>{esc(u['title'])}</div>"
-            f"<div class='ct-me-tags'><span class='ct-tag ct-ent'>{esc(u['entity'])}</span>"
-            f"<span class='ct-tag'>{esc(str(mine) + ' awaiting me' if mine else 'queue clear')}</span></div></div>")
-        for group, items in _NAV:
-            html_block(f"<div class='ct-side-k'>{esc(group)}</div>")
-            for key, label in items:
-                if key == "approvals" and mine:
-                    label = f"{label}  ·  {mine}"
-                link_to(key, label)
+        html_block("<div class='ct-side-k' style='margin-top:0'>Experience</div>")
+        st.radio(
+            "Experience",
+            ["guided", "full"],
+            key=_VIEW_WIDGET,
+            on_change=_on_view_change,
+            horizontal=True,
+            label_visibility="collapsed",
+            format_func=lambda m: "Guided" if m == "guided" else "Full console",
+        )
+        if guided:
+            for group, items in _GUIDED_NAV:
+                html_block(f"<div class='ct-side-k'>{esc(group)}</div>")
+                for key, label in items:
+                    if key == "approvals" and mine:
+                        label = f"{label}  ·  {mine}"
+                    link_to(key, label)
+            with st.expander("Technical & deep dive", expanded=False):
+                for key, label in _TECH_NAV:
+                    link_to(key, label)
+            with st.expander(f"Role: {u['name']} ({u['entity']})", expanded=False):
+                st.selectbox("Acting as", ids, key=_USER_WIDGET, on_change=_on_user_change,
+                             label_visibility="collapsed",
+                             format_func=lambda i: f"{users.DEMO_USERS[i]['name']} — {users.DEMO_USERS[i]['title']}")
+                st.caption(f"{u['title']} · {mine} awaiting me" if mine else f"{u['title']} · queue clear")
+        else:
+            html_block("<div class='ct-side-k'>Acting as</div>")
+            st.selectbox("Acting as", ids, key=_USER_WIDGET, on_change=_on_user_change,
+                         label_visibility="collapsed",
+                         format_func=lambda i: f"{users.DEMO_USERS[i]['name']} — {users.DEMO_USERS[i]['title']}")
+            html_block(
+                f"<div class='ct-me'><div class='ct-mn'>{esc(u['name'])}</div>"
+                f"<div class='ct-mt'>{esc(u['title'])}</div>"
+                f"<div class='ct-me-tags'><span class='ct-tag ct-ent'>{esc(u['entity'])}</span>"
+                f"<span class='ct-tag'>{esc(str(mine) + ' awaiting me' if mine else 'queue clear')}</span></div></div>")
+            for group, items in _NAV:
+                html_block(f"<div class='ct-side-k'>{esc(group)}</div>")
+                for key, label in items:
+                    if key == "approvals" and mine:
+                        label = f"{label}  ·  {mine}"
+                    link_to(key, label)
         html_block("<div class='ct-side-foot'>Demo sign-in switcher; production uses SSO + MFA.<br>"
                    "All people, tickers, documents and circulars are synthetic. Not affiliated with "
                    "PSX, NCCPL or SECP.</div>")
@@ -916,23 +983,37 @@ def status_bar(user: dict) -> None:
         mine = approvals.pending_count_for(user["id"])
     except Exception:  # noqa: BLE001
         mine = 0
-    ai_cell = (("", "<span class='ct-led'></span>AI agents enabled") if ai_on
-               else (" is-off", "<span class='ct-led off'></span>AI DISABLED — manual mode"))
-    mode_txt = {"mock": "mock · offline", "live": "live · OpenRouter"}.get(mode, str(mode))
-    chain_txt = (f"<span class='ct-led'></span>✓ intact · {chain['checked']} records" if chain["ok"]
-                 else f"<span class='ct-led off'></span>✗ BROKEN at seq {esc(chain['first_bad_seq'])}")
-    chain_cls = "" if chain["ok"] else " is-off"
-    queue_txt = (f"<span class='ct-led wait'></span>{mine} awaiting you" if mine
-                 else "<span class='ct-led idle'></span>nothing awaiting you")
-    html_block(
-        "<div class='ct-statusbar'>"
-        f"<div class='ct-cell{ai_cell[0]}'><span class='ct-k'>AI agents</span><span class='ct-v'>{ai_cell[1]}</span></div>"
-        f"<div class='ct-cell'><span class='ct-k'>Model gateway</span><span class='ct-v'>LLM: {esc(mode_txt)}</span></div>"
-        f"<div class='ct-cell{chain_cls}'><span class='ct-k'>Audit chain</span><span class='ct-v'>{chain_txt}</span></div>"
-        f"<div class='ct-cell'><span class='ct-k'>Approvals</span><span class='ct-v'>{queue_txt}</span></div>"
-        f"<div class='ct-cell'><span class='ct-k'>Signed in</span><span class='ct-v'>{esc(user['name'])} · "
-        f"{esc(user['entity'])}</span></div>"
-        "</div>")
+    if is_guided():
+        ai_cell = (("", "<span class='ct-led'></span>AI active (drafts only)") if ai_on
+                   else (" is-off", "<span class='ct-led off'></span>AI paused — manual mode"))
+        guard_cell = (("", "<span class='ct-led'></span>✓ All safeguards enforced") if chain["ok"]
+                      else (" is-off", "<span class='ct-led off'></span>✗ Audit alert"))
+        queue_txt = (f"<span class='ct-led wait'></span>{mine} awaiting review" if mine
+                     else "<span class='ct-led idle'></span>Queue clear")
+        html_block(
+            "<div class='ct-statusbar'>"
+            f"<div class='ct-cell{ai_cell[0]}'><span class='ct-k'>AI status</span><span class='ct-v'>{ai_cell[1]}</span></div>"
+            f"<div class='ct-cell{guard_cell[0]}'><span class='ct-k'>Safeguards</span><span class='ct-v'>{guard_cell[1]}</span></div>"
+            f"<div class='ct-cell'><span class='ct-k'>Approvals</span><span class='ct-v'>{queue_txt}</span></div>"
+            "</div>")
+    else:
+        ai_cell = (("", "<span class='ct-led'></span>AI agents enabled") if ai_on
+                   else (" is-off", "<span class='ct-led off'></span>AI DISABLED — manual mode"))
+        mode_txt = {"mock": "mock · offline", "live": "live · OpenRouter"}.get(mode, str(mode))
+        chain_txt = (f"<span class='ct-led'></span>✓ intact · {chain['checked']} records" if chain["ok"]
+                     else f"<span class='ct-led off'></span>✗ BROKEN at seq {esc(chain['first_bad_seq'])}")
+        chain_cls = "" if chain["ok"] else " is-off"
+        queue_txt = (f"<span class='ct-led wait'></span>{mine} awaiting you" if mine
+                     else "<span class='ct-led idle'></span>nothing awaiting you")
+        html_block(
+            "<div class='ct-statusbar'>"
+            f"<div class='ct-cell{ai_cell[0]}'><span class='ct-k'>AI agents</span><span class='ct-v'>{ai_cell[1]}</span></div>"
+            f"<div class='ct-cell'><span class='ct-k'>Model gateway</span><span class='ct-v'>LLM: {esc(mode_txt)}</span></div>"
+            f"<div class='ct-cell{chain_cls}'><span class='ct-k'>Audit chain</span><span class='ct-v'>{chain_txt}</span></div>"
+            f"<div class='ct-cell'><span class='ct-k'>Approvals</span><span class='ct-v'>{queue_txt}</span></div>"
+            f"<div class='ct-cell'><span class='ct-k'>Signed in</span><span class='ct-v'>{esc(user['name'])} · "
+            f"{esc(user['entity'])}</span></div>"
+            "</div>")
     if not ai_on:
         st.warning("AI is switched off (kill switch). Rules still detect and score; nothing is drafted or filed "
                    "by AI. People work in manual mode.")
