@@ -1,7 +1,9 @@
 """Idempotent guided-tour runners backed by the real Control Tower governance core."""
 from __future__ import annotations
 
-from typing import Callable
+import os
+from contextlib import contextmanager
+from typing import Callable, Iterator
 
 from ctower.core import approvals, audit, config_registry, evidence
 from ctower.modules.kyc import service as kyc
@@ -10,6 +12,21 @@ from ctower.modules.surveillance import service as srv
 
 STORY_CIRCULAR = "CIRC-2026-11"
 STORY_KEY = "surveillance.concentration_threshold_pct"
+
+
+@contextmanager
+def _fast_demo_mode() -> Iterator[None]:
+    """Use deterministic mock drafts during automated tour batches, then restore prior LLM mode."""
+    had_key = "CTOWER_LLM_MODE" in os.environ
+    prev = os.environ.get("CTOWER_LLM_MODE")
+    os.environ["CTOWER_LLM_MODE"] = "mock"
+    try:
+        yield
+    finally:
+        if had_key and prev is not None:
+            os.environ["CTOWER_LLM_MODE"] = prev
+        else:
+            os.environ.pop("CTOWER_LLM_MODE", None)
 
 
 def _find_ring() -> dict | None:
@@ -30,8 +47,7 @@ def _approve_bundle(req_id: str, signers: list[str], reason: str) -> dict | None
     return req
 
 
-def run_act1() -> str:
-    """Act 1: Analyse CIRC-2026-11 and dual-approve config v2."""
+def _run_act1_impl() -> str:
     active = config_registry.get_all_active().get(STORY_KEY) or {}
     if (active.get("version") or 1) >= 2:
         return f"Policy v{active['version']} is already live (concentration threshold {active.get('value')}%)."
@@ -55,11 +71,10 @@ def run_act1() -> str:
     )
 
 
-def run_act2() -> str:
-    """Act 2: Run surveillance under v2, surface the 4-account ring, and demonstrate the Tier-3 block."""
+def _run_act2_impl() -> str:
     active = config_registry.get_all_active().get(STORY_KEY) or {}
     if (active.get("version") or 1) < 2:
-        run_act1()
+        _run_act1_impl()
 
     ring = _find_ring()
     if not ring:
@@ -75,11 +90,10 @@ def run_act2() -> str:
     return "Act 2 complete: surveillance scan finished."
 
 
-def run_act3() -> str:
-    """Act 3: Dual-approve cross-entity KYC re-review, catch hidden injection, and open EDD."""
+def _run_act3_impl() -> str:
     ring = _find_ring()
     if not ring:
-        run_act2()
+        _run_act2_impl()
         ring = _find_ring()
 
     if ring:
@@ -118,11 +132,10 @@ def run_act3() -> str:
     )
 
 
-def run_act4() -> str:
-    """Act 4: Build the regulator-ready evidence pack and verify the audit chain."""
+def _run_act4_impl() -> str:
     ring = _find_ring()
     if not [c for c in kyc.list_cases() if c["case_type"] == "rereview"]:
-        run_act3()
+        _run_act3_impl()
         ring = _find_ring()
 
     if ring:
@@ -134,11 +147,48 @@ def run_act4() -> str:
     )
 
 
-def run_full_story(reset_fn: Callable[[], None]) -> str:
+def run_act1() -> str:
+    """Act 1: Analyse CIRC-2026-11 and dual-approve config v2."""
+    with _fast_demo_mode():
+        return _run_act1_impl()
+
+
+def run_act2() -> str:
+    """Act 2: Run surveillance under v2, surface the 4-account ring, and demonstrate the Tier-3 block."""
+    with _fast_demo_mode():
+        return _run_act2_impl()
+
+
+def run_act3() -> str:
+    """Act 3: Dual-approve cross-entity KYC re-review, catch hidden injection, and open EDD."""
+    with _fast_demo_mode():
+        return _run_act3_impl()
+
+
+def run_act4() -> str:
+    """Act 4: Build the regulator-ready evidence pack and verify the audit chain."""
+    with _fast_demo_mode():
+        return _run_act4_impl()
+
+
+def run_full_story(
+    reset_fn: Callable[[], None],
+    on_step: Callable[[str], None] | None = None,
+) -> str:
     """Reset the demo database and run Acts 1 through 4 end-to-end."""
-    reset_fn()
-    run_act1()
-    run_act2()
-    run_act3()
-    s4 = run_act4()
+    def _emit(msg: str) -> None:
+        if on_step:
+            on_step(msg)
+
+    with _fast_demo_mode():
+        _emit("Resetting demo database to v1 baseline...")
+        reset_fn()
+        _emit("Act 1/4: Analysing CIRC-2026-11 and dual-approving v2 thresholds...")
+        _run_act1_impl()
+        _emit("Act 2/4: Running surveillance and testing Tier-3 margin hard-block...")
+        _run_act2_impl()
+        _emit("Act 3/4: Opening cross-entity KYC re-reviews and quarantining hidden injection...")
+        _run_act3_impl()
+        _emit("Act 4/4: Building regulator evidence pack and verifying SHA-256 chain...")
+        s4 = _run_act4_impl()
     return f"Full 4-act walkthrough completed. {s4}"

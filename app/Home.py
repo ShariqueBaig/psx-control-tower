@@ -52,8 +52,10 @@ def _welcome_dialog() -> None:
     )
     d1, d2 = st.columns(2)
     if d1.button("▶ Auto-play full 4-step story", type="primary", use_container_width=True, key="dlg_autoplay"):
-        with st.spinner("Running all 4 acts through the real governance engine..."):
-            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo)
+        with st.status("Running 4-act walkthrough...", expanded=True) as status:
+            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo, on_step=status.write)
+            if ok:
+                status.update(label="Walkthrough complete", state="complete")
         if ok:
             st.session_state["evidence_built"] = True
             C.flash(msg)
@@ -69,8 +71,10 @@ if guided and not st.session_state.get("welcome_shown"):
 if guided:
     g1, g2, g3 = st.columns([2.2, 1.3, 1.3])
     if g1.button("▶ Auto-play full 4-step story", type="primary", use_container_width=True):
-        with st.spinner("Running all 4 acts through the real governance engine..."):
-            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo)
+        with st.status("Running 4-act walkthrough...", expanded=True) as status:
+            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo, on_step=status.write)
+            if ok:
+                status.update(label="Walkthrough complete", state="complete")
         if ok:
             st.session_state["evidence_built"] = True
             C.flash(msg)
