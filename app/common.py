@@ -432,6 +432,15 @@ hr{border-color:var(--rule) !important}
 .ct-nextbar{background:var(--paper-2);border:1px solid var(--rule);border-left:4px solid var(--amber);padding:12px 16px;margin:8px 0 12px 0}
 .ct-nextbar.done{border-left-color:var(--green);background:var(--green-bg)}
 .ct-nextbar b{color:var(--ink)}
+.ct-demo-card{background:var(--card);border:1.5px solid var(--ink);border-left:5px solid var(--green);padding:18px 22px;margin:10px 0 14px 0}
+.ct-demo-k{font:650 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-bottom:6px}
+.ct-demo-t{font:760 1.35rem/1.15 var(--sans);font-stretch:78%;color:var(--ink);margin-bottom:6px}
+.ct-demo-p{font-size:.96rem;line-height:1.45;color:var(--ink-2);margin:0}
+.ct-happened{background:var(--green-bg);border:1px solid rgba(15,77,58,.3);border-left:4px solid var(--green);padding:12px 16px;margin:0 0 12px 0}
+.ct-happened .ct-hk{font:650 12px/1 var(--sans);color:var(--green);margin-bottom:4px}
+.ct-happened .ct-ht{font:700 1rem/1.25 var(--sans);color:var(--ink);margin-bottom:6px}
+.ct-happened ul{margin:0;padding-left:18px;font-size:.9rem;line-height:1.45;color:var(--ink-2)}
+.ct-happened .ct-hn{margin-top:8px;font-size:.9rem;color:var(--ink)}
 @media (max-width:1100px){.ct-guards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.ct-guards{grid-template-columns:1fr}}
 

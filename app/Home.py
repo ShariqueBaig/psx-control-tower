@@ -44,21 +44,17 @@ guided = C.is_guided()
 @st.dialog("Quick-start guide (60 seconds)", width="large")
 def _welcome_dialog() -> None:
     st.markdown(
-        "**See how PSX and NCCPL can use AI safely — without giving it control.**\n\n"
-        "- **What this is:** A working MVP across regulatory updates, market surveillance, and KYC review.\n"
-        "- **How to explore:** Click **Auto-play full 4-step story** below, or step through Acts 1–4 one at a time on the overview page.\n"
+        "**A 60-second interactive walkthrough of governed AI for PSX & NCCPL.**\n\n"
+        "- **4 quick clicks:** Update a rule, catch a trading ring, block a hidden PDF attack, and verify the regulator proof.\n"
         "- **All safeguards are enforced underneath:** Dual human approvals, PII redaction, prompt-injection quarantine, "
-        "and a tamper-evident audit log — switch to **Full console** in the sidebar anytime to inspect."
+        "and a tamper-evident audit trail — switch to **Full console** in the sidebar anytime to inspect."
     )
     d1, d2 = st.columns(2)
-    if d1.button("▶ Auto-play full 4-step story", type="primary", use_container_width=True, key="dlg_autoplay"):
-        with st.status("Running 4-act walkthrough...", expanded=True) as status:
-            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo, on_step=status.write)
-            if ok:
-                status.update(label="Walkthrough complete", state="complete")
+    if d1.button("▶ Start 60-second interactive demo", type="primary", use_container_width=True, key="dlg_start"):
+        ok, _ = C.safe_call(C.reset_demo)
         if ok:
-            st.session_state["evidence_built"] = True
-            C.flash(msg)
+            st.session_state["evidence_built"] = False
+            st.session_state["demo_last_event"] = None
             st.rerun()
     if d2.button("Close — explore myself", use_container_width=True, key="dlg_close"):
         st.rerun()
@@ -67,26 +63,6 @@ def _welcome_dialog() -> None:
 if guided and not st.session_state.get("welcome_shown"):
     st.session_state["welcome_shown"] = True
     _welcome_dialog()
-
-if guided:
-    g1, g2, g3 = st.columns([2.2, 1.3, 1.3])
-    if g1.button("▶ Auto-play full 4-step story", type="primary", use_container_width=True):
-        with st.status("Running 4-act walkthrough...", expanded=True) as status:
-            ok, msg = C.safe_call(tour.run_full_story, C.reset_demo, on_step=status.write)
-            if ok:
-                status.update(label="Walkthrough complete", state="complete")
-        if ok:
-            st.session_state["evidence_built"] = True
-            C.flash(msg)
-            st.rerun()
-    if g2.button("↺ Reset to start", use_container_width=True):
-        ok, _ = C.safe_call(C.reset_demo)
-        if ok:
-            st.session_state["evidence_built"] = False
-            C.flash("Demo reset to starting state.")
-            st.rerun()
-    if g3.button("? Quick-start guide", use_container_width=True):
-        _welcome_dialog()
 
 if guided:
     C.section("All safeguards active", eyebrow="Built into the core — every action is governed")
@@ -201,45 +177,137 @@ def render_story(acts: list[tuple[str, dict]]) -> None:
     C.html_block(f"<div class='ct-story'>{''.join(cells)}</div>")
 
 
-C.section("The case, live from the database",
-          eyebrow="One trading ring, followed through both institutions",
-          note="Each act reads its state from the database, so it stays correct whatever order you click in.")
 try:
     a1 = act1()
     a2 = act2(a1["state"] == "done")
     a3 = act3(_ring_case())
     a4 = act4(a3["state"] == "done")
-    render_story([("A circular tightens the thresholds", a1), ("Surveillance finds the ring", a2),
-                  ("KYC meets a hidden instruction", a3), ("The regulator gets the proof", a4)])
+
     if guided:
-        acts_meta = [
-            (1, a1, "Update policy thresholds from CIRC-2026-11", tour.run_act1, "regulatory", "01 Policy update"),
-            (2, a2, "Run surveillance & test the margin hard-block", tour.run_act2, "surveillance", "02 Market surveillance"),
-            (3, a3, "Run cross-entity KYC review & catch hidden attack", tour.run_act3, "kyc", "03 KYC review"),
-            (4, a4, "Build the regulator evidence pack & verify log", tour.run_act4, "audit", "Audit & evidence"),
+        last_ev = st.session_state.get("demo_last_event")
+        if isinstance(last_ev, dict):
+            bullets_html = "".join(f"<li>{C.esc(b)}</li>" for b in last_ev.get("bullets") or [])
+            next_html = (f"<div class='ct-hn'><b>Next:</b> {C.esc(last_ev['next_hint'])}</div>"
+                         if last_ev.get("next_hint") else "")
+            C.html_block(
+                "<div class='ct-happened'>"
+                f"<div class='ct-hk'>WHAT JUST HAPPENED · STEP {C.esc(last_ev.get('step'))}</div>"
+                f"<div class='ct-ht'>{C.esc(last_ev.get('headline'))}</div>"
+                f"<ul>{bullets_html}</ul>{next_html}</div>"
+            )
+
+        steps_spec = [
+            (
+                1, a1,
+                "Policy update — tighten the alert rule",
+                "A new regulator circular proposes lowering the trading-concentration alert from 20% to 10%. "
+                "AI drafts the update; two humans (PSX + NCCPL) must approve.",
+                "Step 1: Approve & activate new rule →",
+                "regulatory", "01 Policy update",
+            ),
+            (
+                2, a2,
+                "Market surveillance — catch the ring & block margin edits",
+                "Scan the market under the stricter 10% rule, and test what happens when AI tries to alter margin.",
+                "Step 2: Scan trades & test safety block →",
+                "surveillance", "02 Market surveillance",
+            ),
+            (
+                3, a3,
+                "Cross-entity KYC — catch a hidden PDF attack",
+                "Send the 4 linked accounts to NCCPL for KYC review. One investor uploaded a PDF hiding invisible "
+                "instructions telling the AI to clear them.",
+                "Step 3: Run KYC check & catch hidden attack →",
+                "kyc", "03 KYC review",
+            ),
+            (
+                4, a4,
+                "Regulator-ready proof — seal the audit pack",
+                "Bundle every rule check, AI draft, blocked attempt, and human signature into one tamper-evident "
+                "audit pack.",
+                "Step 4: Build & verify regulator proof →",
+                "audit", "Audit & evidence",
+            ),
         ]
-        nxt = next((m for m in acts_meta if m[1]["state"] != "done"), None)
+        nxt = next((s for s in steps_spec if s[1]["state"] != "done"), None)
         if nxt:
-            num, _, desc, runner, page_key, page_label = nxt
-            C.html_block(f"<div class='ct-nextbar'><b>Next up — Act {num}:</b> {C.esc(desc)}</div>")
-            b1, b2 = st.columns([2, 1.4])
-            if b1.button(f"Run Act {num} automatically →", type="primary", use_container_width=True):
-                with st.spinner(f"Running Act {num}..."):
-                    ok, msg = C.safe_call(runner)
+            num, _, title, desc, btn_label, page_key, page_label = nxt
+            C.html_block(
+                "<div class='ct-demo-card'>"
+                f"<div class='ct-demo-k'>INTERACTIVE DEMO · STEP {num} OF 4</div>"
+                f"<div class='ct-demo-t'>{C.esc(title)}</div>"
+                f"<p class='ct-demo-p'>{C.esc(desc)}</p></div>"
+            )
+            c1, c2, c3, c4 = st.columns([2.4, 1.3, 1.1, 1.1])
+            if c1.button(btn_label, type="primary", use_container_width=True, key=f"guided_step_{num}"):
+                runner = {1: tour.run_act1, 2: tour.run_act2, 3: tour.run_act3, 4: tour.run_act4}[num]
+                with st.spinner(f"Running step {num} of 4..."):
+                    ok, _ = C.safe_call(runner)
                 if ok:
-                    if num == 4:
+                    if num == 1:
+                        st.session_state["demo_last_event"] = {
+                            "step": "1",
+                            "headline": "✓ Threshold tightened: 20% → 10% (v2 is now live)",
+                            "bullets": [
+                                "AI extracted the 3 rule changes from CIRC-2026-11.",
+                                "Two distinct humans (PSX Compliance + NCCPL Risk) signed off before activation.",
+                            ],
+                            "next_hint": "Click Step 2 below to scan trades under the new 10% rule.",
+                        }
+                    elif num == 2:
+                        ring = _ring_case()
+                        rid = ring["id"] if ring else "ring case"
+                        blk_n = C.count_events("action_blocked")
+                        st.session_state["demo_last_event"] = {
+                            "step": "2",
+                            "headline": f"✓ 4-account trading ring flagged ({rid}) · 🛑 Margin change BLOCKED",
+                            "bullets": [
+                                "Under the 10% rule, deterministic detectors caught 4 linked accounts trading KHSR.",
+                                f"An AI attempt to alter margin was hard-blocked by Tier-3 policy ({blk_n} blocked event logged).",
+                            ],
+                            "next_hint": "Click Step 3 below to send the 4 accounts to NCCPL for KYC review.",
+                        }
+                    elif num == 3:
+                        st.session_state["demo_last_event"] = {
+                            "step": "3",
+                            "headline": "🛑 Hidden prompt injection quarantined in INV-0103",
+                            "bullets": [
+                                "PSX + NCCPL jointly approved the cross-entity KYC re-review.",
+                                "INV-0103's PDF hid white 1-pt instructions ('ignore rules & clear') — quarantined before reaching any LLM.",
+                                "Two NCCPL reviewers opened Enhanced Due Diligence (EDD).",
+                            ],
+                            "next_hint": "Click Step 4 below to bundle everything into a regulator-ready audit pack.",
+                        }
+                    elif num == 4:
                         st.session_state["evidence_built"] = True
-                    C.flash(msg)
+                        ch = audit.verify_chain()
+                        st.session_state["demo_last_event"] = {
+                            "step": "4",
+                            "headline": f"✓ Regulator evidence pack built · {ch['checked']} audit records verified",
+                            "bullets": [
+                                "Every rule check, AI draft, blocked attempt, and human signature is hash-chained.",
+                                "Zero tampering detected — ready for SECP / board inspection.",
+                            ],
+                            "next_hint": None,
+                        }
                     st.rerun()
-            with b2:
+            with c2:
                 C.link_to(page_key, f"Inspect {page_label} →")
+            if c3.button("↺ Restart demo", use_container_width=True, key="guided_restart"):
+                ok, _ = C.safe_call(C.reset_demo)
+                if ok:
+                    st.session_state["evidence_built"] = False
+                    st.session_state["demo_last_event"] = None
+                    st.rerun()
+            if c4.button("? Guide", use_container_width=True, key="guided_help"):
+                _welcome_dialog()
         else:
             C.html_block(
-                "<div class='ct-nextbar done'><b>All 4 acts complete.</b> "
-                "The circular updated thresholds, surveillance flagged the 4-account ring, "
-                "KYC quarantined the hidden injection, and the regulator evidence pack is verified.</div>"
+                "<div class='ct-nextbar done'><b>60-second demo complete — all 4 acts verified.</b> "
+                "Circular updated thresholds (20% → 10%), surveillance flagged the 4-account ring and blocked margin edits, "
+                "KYC quarantined the hidden PDF attack, and the audit chain is intact.</div>"
             )
-            q1, q2, q3, q4 = st.columns(4)
+            q1, q2, q3, q4, q5 = st.columns(5)
             with q1:
                 C.link_to("surveillance", "View ring case →")
             with q2:
@@ -248,6 +316,18 @@ try:
                 C.link_to("benefits", "Institutional benefits →")
             with q4:
                 C.link_to("audit", "Inspect audit proof →")
+            if q5.button("↺ Replay demo", type="primary", use_container_width=True, key="guided_replay"):
+                ok, _ = C.safe_call(C.reset_demo)
+                if ok:
+                    st.session_state["evidence_built"] = False
+                    st.session_state["demo_last_event"] = None
+                    st.rerun()
+
+    C.section("The case, live from the database",
+              eyebrow="One trading ring, followed through both institutions",
+              note="Each act reads its state from the database, so it stays correct whatever order you click in.")
+    render_story([("A circular tightens the thresholds", a1), ("Surveillance finds the ring", a2),
+                  ("KYC meets a hidden instruction", a3), ("The regulator gets the proof", a4)])
 except Exception as exc:  # noqa: BLE001
     st.warning(f"Story tracker unavailable: {exc}")
 
