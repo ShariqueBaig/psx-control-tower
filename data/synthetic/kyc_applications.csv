@@ -1,0 +1,5 @@
+application_id,subject_id,application_type,full_name,cnic,dob,phone,email,address,city,occupation,monthly_income_pkr,source_of_funds,broker_id,submitted_date,expected_monthly_turnover_pkr
+APP-001,APP-001,new,Mehreen Tahir Durrani,91072-2206033-0,1990-02-11,0332-0592587,mehreen.durrani57@example.org,"House 127, Street 5, Sunehri Bagh Scheme, Karachi",Karachi,Software engineer,280000,Salary,BRK02,2026-11-23,400000
+APP-002,APP-002,new,Harun Zafar Mirwani,95979-7695619-5,1979-09-30,0300-7723942,harun.mirwani60@example.com,"House 37, Street 2, Sarsabz Town, Lahore",Lahore,Import/export trader,650000,Business income,BRK03,2026-11-24,2500000
+APP-003,APP-003,new,Saeeda Parveen Lakhani,93106-2526600-4,1968-05-17,0309-5684064,saeeda.lakhani91@example.org,"House 174, Street 24, Jamun Lane Estate, Hyderabad",Hyderabad,Agriculturist,900000,Agricultural income,BRK06,2026-11-25,3000000
+APP-004,APP-004,new,Talha Mushtaq Jamali,94985-2086121-9,1991-07-23,0319-2683227,talha.jamali23@example.org,"House 161, Street 4, Jamun Lane Estate, Multan",Multan,Pharmacist,190000,Salary,BRK05,2026-11-26,300000

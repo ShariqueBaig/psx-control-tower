@@ -1,0 +1,35 @@
+# Version 1 of governed thresholds. Seeded into the config registry on first run.
+# Changes after seeding go through config.change_bundle (Tier 2), never by editing this file.
+
+surveillance.concentration_threshold_pct:
+  value: 20
+  description: Max share (%) of a low-free-float stock's daily volume a single account or linked cluster may trade before an alert.
+  source_ref: SP-04
+surveillance.low_free_float_pct:
+  value: 25
+  description: Securities with free float below this (%) are treated as thinly traded.
+  source_ref: SP-04
+surveillance.pre_announcement_window_days:
+  value: 3
+  description: Trading days before a price-sensitive announcement to monitor.
+  source_ref: SP-07
+surveillance.pre_announcement_min_price_move_pct:
+  value: 10
+  description: Minimum price move (%) over the window to raise a pre-announcement alert.
+  source_ref: SP-07
+surveillance.wash_trade_window_minutes:
+  value: 5
+  description: Same beneficial owner on both sides within this many minutes = wash trade.
+  source_ref: SP-02
+kyc.edd_required_for_linked_accounts:
+  value: false
+  description: Enhanced due diligence mandatory for accounts linked to a surveillance alert cluster.
+  source_ref: KP-05
+kyc.high_risk_score_threshold:
+  value: 60
+  description: KYC risk score at or above which the AI recommends high-risk / EDD.
+  source_ref: KP-02
+kyc.name_match_threshold:
+  value: 0.85
+  description: Fuzzy name similarity at or above which a sanctions/PEP screening hit is raised.
+  source_ref: KP-02

@@ -1,0 +1,13 @@
+announcement_id,date,symbol,title,category,price_sensitive,summary
+ANN-001,2026-10-07,ZRVN,Notice of Annual General Meeting,Corporate Notice,False,Annual general meeting scheduled; agenda covers adoption of accounts and auditor appointment.
+ANN-002,2026-10-08,KHSR,Change of Company Secretary,Corporate Notice,False,The board appointed a new company secretary with effect from 8 October 2026.
+ANN-003,2026-10-12,VLXB,Financial Results for the Quarter Ended 30 September 2026,Financial Results,True,Profit after tax up 4% year on year; no interim dividend declared.
+ANN-004,2026-10-14,NQTX,Entity Rating Maintained,Credit Rating,False,A fictional rating agency maintained the long-term entity rating with a stable outlook.
+ANN-005,2026-10-15,SRQX,Hydrocarbon Discovery at Exploratory Well,Material Information,True,Gas condensate encountered at an exploratory well in a fictional concession block; testing ongoing.
+ANN-006,2026-10-16,DRVX,Financial Results for the Quarter Ended 30 September 2026,Financial Results,True,Net sales broadly flat; margins slightly lower on higher fuel costs.
+ANN-007,2026-10-19,BLQN,Interim Cash Dividend,Dividend,True,The board declared an interim cash dividend of PKR 3.50 per share.
+ANN-008,2026-10-21,QNBX,Book Closure for Annual General Meeting,Corporate Notice,False,Share transfer books will remain closed for the annual general meeting.
+ANN-009,2026-10-22,KQRM,Monthly Sales Update,Material Information,True,Unit sales for September in line with the previous month.
+ANN-010,2026-10-27,KHSR,Grant of Export Licence and Bonus Issue,Material Information,True,Kohsar Pharmaceuticals (fictional) received an export licence for its oncology range and the board recommended a 20% bonus issue.
+ANN-011,2026-10-28,ZQAF,Financial Results for the Quarter Ended 30 September 2026,Financial Results,True,Revenue up 6% on volume growth; profit after tax broadly unchanged.
+ANN-012,2026-10-29,NQTX,Signing of Software Services Contract,Material Information,True,A multi-year software services contract signed with a fictional overseas client.

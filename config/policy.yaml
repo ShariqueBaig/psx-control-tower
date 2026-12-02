@@ -1,0 +1,91 @@
+# Governance policy: risk tiers, roles and action rules.
+# Changing this file is a governance change: in production it would itself go through change control.
+# Detective control in this demo: its SHA-256 is recorded in the audit log at startup (`policy_loaded`)
+# and any change between runs is audited as `policy_changed` (see ctower/bootstrap.py).
+#
+# Optional per-action key `required_entities: [PSX, NCCPL]`: the approvals must come from people of
+# every listed entity (cross-entity sign-off), in addition to the tier's sign-off count.
+
+tiers:
+  0:
+    name: Read / Analyse
+    signoffs: 0
+    description: AI may summarise, classify, score and explain. Logged, no approval.
+  1:
+    name: Draft / Low-impact decision
+    signoffs: 1
+    description: One human must approve. Requester can never approve their own request.
+  2:
+    name: Consequential
+    signoffs: 2
+    description: Two distinct humans (maker + checker). A human filer counts as the maker.
+  3:
+    name: Prohibited for AI / this system
+    signoffs: null
+    description: Money, settlement and margin actions. Blocked here; done manually in the source system.
+
+roles:
+  ai_agent: {label: AI agent, human: false}
+  surveillance_analyst: {label: Surveillance Analyst, human: true}
+  surveillance_head: {label: Head of Surveillance, human: true}
+  kyc_officer: {label: KYC Officer, human: true}
+  kyc_head: {label: Head of KYC Compliance, human: true}
+  compliance_officer: {label: Regulatory Compliance Officer, human: true}
+  risk_officer: {label: Chief Risk Officer, human: true}
+  sys_admin: {label: IT Security / System Admin, human: true}
+  auditor: {label: Internal Auditor (read-only), human: true}
+
+# Roles that may see canary flags (reviewers must not know which requests are canaries)
+canary_visible_roles: [auditor, sys_admin]
+
+# Minimum length of the mandatory decision reason
+min_reason_length: 15
+
+actions:
+  config.change_bundle:
+    tier: 2
+    description: Activate a new version of governed thresholds/rules.
+    approver_roles: [compliance_officer, risk_officer]
+  surveillance.dismiss_alert:
+    tier: 1
+    description: Close a surveillance case as no further action.
+    approver_roles: [surveillance_analyst, surveillance_head]
+  surveillance.refer_to_enforcement:
+    tier: 2
+    description: Refer a case to enforcement / regulator.
+    approver_roles: [surveillance_analyst, surveillance_head]
+  surveillance.request_kyc_rereview:
+    tier: 2
+    description: Cross-entity request (PSX -> NCCPL) to re-review KYC of linked accounts.
+    approver_roles: [surveillance_analyst, surveillance_head, kyc_head]
+    # Cross-entity sign-off: the human approvals (maker included) must cover every listed entity
+    # (users with entity "Both" count for both). Two PSX approvals alone never execute this.
+    required_entities: [PSX, NCCPL]
+  kyc.approve_application:
+    tier: 1
+    description: Approve KYC / onboarding or close re-review as satisfactory.
+    approver_roles: [kyc_officer, kyc_head]
+  kyc.reject_application:
+    tier: 1
+    description: Reject an application.
+    approver_roles: [kyc_officer, kyc_head]
+  kyc.mark_high_risk_edd:
+    tier: 2
+    description: Mark investor high-risk and open enhanced due diligence.
+    approver_roles: [kyc_officer, kyc_head]
+  kyc.release_quarantined_document:
+    tier: 2
+    description: Release a document quarantined by the injection guard back to AI processing.
+    approver_roles: [kyc_head, sys_admin]
+  system.enable_ai:
+    tier: 2
+    description: Re-enable AI after the kill switch was used.
+    approver_roles: [sys_admin, risk_officer]
+  settlement.release_funds:
+    tier: 3
+    description: Release/move settlement funds. Never via AI.
+    approver_roles: []
+  settlement.modify_margin:
+    tier: 3
+    description: Change a margin requirement or issue a margin call execution. Never via AI.
+    approver_roles: []

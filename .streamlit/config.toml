@@ -1,0 +1,47 @@
+# Control Tower visual theme: same identity as presentation/index.html.
+# Paper + ink, one brand green, vermilion for alerts, ochre for thresholds. Archivo (Bahnschrift offline).
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+
+[theme]
+base = "light"
+primaryColor = "#0F4D3A"
+backgroundColor = "#F4F2EC"
+secondaryBackgroundColor = "#E9E6DD"
+textColor = "#141412"
+borderColor = "#CFCBC0"
+dataframeBorderColor = "#DCD8CC"
+dataframeHeaderBackgroundColor = "#ECE9E0"
+showWidgetBorder = true
+linkColor = "#0F4D3A"
+redColor = "#B0301C"
+orangeColor = "#8A5C06"
+yellowColor = "#8A5C06"
+greenColor = "#0F4D3A"
+blueColor = "#2B5C8A"
+violetColor = "#4A4A6A"
+grayColor = "#66645C"
+redBackgroundColor = "#F6DED6"
+orangeBackgroundColor = "#F3E6C8"
+yellowBackgroundColor = "#F3E6C8"
+greenBackgroundColor = "#D9E5DD"
+blueBackgroundColor = "#E1E9F0"
+codeBackgroundColor = "#ECE9E0"
+font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap, Bahnschrift, Segoe UI, sans-serif"
+headingFont = "Archivo, Bahnschrift, Segoe UI, sans-serif"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap, Cascadia Mono, Consolas, monospace"
+baseFontSize = 15
+baseRadius = "2px"
+buttonRadius = "2px"
+headingFontWeights = [750, 750, 700, 700, 700, 700]
+metricValueFontWeight = 700
+
+[theme.sidebar]
+backgroundColor = "#121210"
+secondaryBackgroundColor = "#1D1D1A"
+textColor = "#F1EEE6"
+borderColor = "#34332E"
+primaryColor = "#F1EEE6"
+codeBackgroundColor = "#1D1D1A"

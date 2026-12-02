@@ -1,0 +1,8 @@
+streamlit
+pandas
+pyyaml
+httpx
+python-dotenv
+reportlab
+pdfplumber
+pytest

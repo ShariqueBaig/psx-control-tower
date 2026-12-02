@@ -1,0 +1,11 @@
+.env
+.streamlit/secrets.toml
+.claude/
+.impeccable/
+.netlify/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+.venv/
+out/
